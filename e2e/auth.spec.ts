@@ -84,3 +84,62 @@ test.describe("Authentication | Sign in", () => {
     await expect(page).toHaveURL("/login");
   });
 });
+
+test.describe("Authentication | Sign up", () => {
+  test("redirects user to the dashboard if account is created", async ({
+    page,
+  }) => {
+    await page.goto("/signup");
+
+    await page.getByLabel(/name/i).fill("Jack Shepard");
+    await page.getByLabel(/email/i).fill("jack@gmail.com");
+    await page.getByLabel(/password/i).fill("losttop100");
+    await page.getByRole("button", { name: /create account/i }).click();
+
+    await expect(page).toHaveURL("/dashboard");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      /welcome back, jack/i,
+    );
+  });
+});
+
+test.describe("Authentication | Session", () => {
+  test("session survives page reload", async ({ page }) => {
+    // Performs login first
+    await page.goto("/login");
+    await page.getByLabel(/email/i).fill("john@example.com");
+    await page.getByLabel(/password/i).fill("password123");
+    await page.getByRole("button", { name: /sign in/i }).click();
+
+    // Wait for page to load correctly, otherwise race condition
+    await expect(page).toHaveURL("/dashboard");
+
+    // Then reload
+    await page.reload();
+
+    await expect(page).toHaveURL("/dashboard");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      /welcome back, john doe/i,
+    );
+  });
+
+  test("session is destroyed after logout", async ({ page }) => {
+    // Performs login first
+    await page.goto("/login");
+    await page.getByLabel(/email/i).fill("john@example.com");
+    await page.getByLabel(/password/i).fill("password123");
+    await page.getByRole("button", { name: /sign in/i }).click();
+
+    // Then logout
+    await page.getByRole("button", { name: /logout/i }).click();
+    await expect(page).toHaveURL("/login");
+
+    // Try to access the dashboard
+    await page.goto("/dashboard");
+
+    await expect(page).toHaveURL("/login");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      /welcome back/i,
+    );
+  });
+});
