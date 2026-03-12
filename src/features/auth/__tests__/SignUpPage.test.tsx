@@ -5,18 +5,6 @@ import { server } from "../../../mocks/server";
 import { render, screen } from "../../../test/test-utils";
 import { SignupPage } from "../SignupPage";
 
-beforeAll(() => {
-  server.listen();
-});
-
-afterEach(() => {
-  server.resetHandlers();
-});
-
-afterAll(() => {
-  server.close();
-});
-
 describe("SignUpPage", () => {
   beforeEach(() => {
     server.resetHandlers();

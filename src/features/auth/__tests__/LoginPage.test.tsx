@@ -21,18 +21,6 @@ import { server } from "../../../mocks/server";
 import { render, screen } from "../../../test/test-utils";
 import { LoginPage } from "../LoginPage";
 
-beforeAll(() => {
-  server.listen();
-});
-
-afterEach(() => {
-  server.resetHandlers();
-});
-
-afterAll(() => {
-  server.close();
-});
-
 describe("LoginPage", () => {
   it("should render login form", () => {
     render(<LoginPage />);
