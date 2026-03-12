@@ -8,7 +8,7 @@ export default defineConfig({
   server: {
     port: 5173,
     watch: {
-      ignored: ["**/*.test.{js,jsx,ts,tsx}", "**/*.md"],
+      ignored: ["**/*.{test,spec}.{js,jsx,ts,tsx}", "**/*.md"],
     },
   },
   test: {
