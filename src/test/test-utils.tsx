@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, RenderOptions } from "@testing-library/react";
+import { render, RenderOptions, screen, within } from "@testing-library/react";
 import { ReactElement } from "react";
 import { BrowserRouter, MemoryRouter } from "react-router-dom";
 import {
@@ -23,7 +23,12 @@ function createTestQueryClient() {
 }
 
 const defaultAuthValue: AuthContextType = {
-  user: null,
+  user: {
+    id: "user-1",
+    email: "john@example.com",
+    name: "John Doe",
+    role: "admin",
+  },
   isAuthenticated: false,
   isLoading: false,
   error: null,
@@ -76,3 +81,9 @@ function customRender(ui: ReactElement, options: CustomRenderOptions = {}) {
 
 export * from "@testing-library/react";
 export { createTestQueryClient, customRender as render };
+
+export function getStatValue(label: RegExp) {
+  const term = screen.getByText(label);
+  const stat = term.closest("dl")!;
+  return within(stat).getByText(/^\d+$/);
+}
