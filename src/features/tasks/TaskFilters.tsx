@@ -1,17 +1,17 @@
-import { TaskStatus, User } from '../../types'
-import { Input } from '../../components/ui/Input'
-import { TASK_STATUSES } from './taskUtils'
-import { Search, X } from 'lucide-react'
-import { Button } from '../../components/ui/Button'
+import { Search, X } from "lucide-react";
+import { Button } from "../../components/ui/Button";
+import { Input } from "../../components/ui/Input";
+import { TaskStatus, User } from "../../types";
+import { TASK_STATUSES } from "./taskUtils";
 
 interface TaskFiltersProps {
-  searchQuery: string
-  onSearchChange: (query: string) => void
-  statusFilter: TaskStatus | 'all'
-  onStatusFilterChange: (status: TaskStatus | 'all') => void
-  assigneeFilter: string | null
-  onAssigneeFilterChange: (userId: string | null) => void
-  users: User[]
+  searchQuery: string;
+  onSearchChange: (query: string) => void;
+  statusFilter: TaskStatus | "all";
+  onStatusFilterChange: (status: TaskStatus | "all") => void;
+  assigneeFilter: string | null;
+  onAssigneeFilterChange: (userId: string | null) => void;
+  users: User[];
 }
 
 export function TaskFilters({
@@ -23,13 +23,14 @@ export function TaskFilters({
   onAssigneeFilterChange,
   users,
 }: TaskFiltersProps) {
-  const hasActiveFilters = searchQuery || statusFilter !== 'all' || assigneeFilter
+  const hasActiveFilters =
+    searchQuery || statusFilter !== "all" || assigneeFilter;
 
   const clearFilters = () => {
-    onSearchChange('')
-    onStatusFilterChange('all')
-    onAssigneeFilterChange(null)
-  }
+    onSearchChange("");
+    onStatusFilterChange("all");
+    onAssigneeFilterChange(null);
+  };
 
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -37,7 +38,8 @@ export function TaskFilters({
       <div className="relative flex-1 sm:max-w-xs">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          type="text"
+          type="search"
+          aria-label="search tasks"
           placeholder="Search tasks..."
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
@@ -48,8 +50,11 @@ export function TaskFilters({
 
       {/* Status Filter */}
       <select
+        aria-label="status filter options"
         value={statusFilter}
-        onChange={(e) => onStatusFilterChange(e.target.value as TaskStatus | 'all')}
+        onChange={(e) =>
+          onStatusFilterChange(e.target.value as TaskStatus | "all")
+        }
         className="h-10 rounded-md border border-input bg-background px-3 text-sm"
         data-testid="status-filter"
       >
@@ -63,7 +68,8 @@ export function TaskFilters({
 
       {/* Assignee Filter */}
       <select
-        value={assigneeFilter || ''}
+        aria-label="assignee filter options"
+        value={assigneeFilter || ""}
         onChange={(e) => onAssigneeFilterChange(e.target.value || null)}
         className="h-10 rounded-md border border-input bg-background px-3 text-sm"
         data-testid="assignee-filter"
@@ -84,5 +90,5 @@ export function TaskFilters({
         </Button>
       )}
     </div>
-  )
+  );
 }

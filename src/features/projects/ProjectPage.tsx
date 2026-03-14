@@ -1,46 +1,65 @@
-import { useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
-import { useProject } from './useProjects'
-import { useProjectTasks, useUsers, useUpdateTask } from '../tasks/useTasks'
-import { TaskBoard } from '../tasks/TaskBoard'
-import { TaskModal } from '../tasks/TaskModal'
-import { CreateTaskModal } from '../tasks/CreateTaskModal'
-import { TaskFilters } from '../tasks/TaskFilters'
-import { Task, TaskStatus } from '../../types'
-import { groupTasksByStatus, searchTasks, filterTasksByUser, filterTasksByStatus } from '../tasks/taskUtils'
-import { Button } from '../../components/ui/Button'
-import { ArrowLeft, Plus, AlertCircle } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Plus } from "lucide-react";
+import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { Button } from "../../components/ui/Button";
+import { Task, TaskStatus } from "../../types";
+import { CreateTaskModal } from "../tasks/CreateTaskModal";
+import { TaskBoard } from "../tasks/TaskBoard";
+import { TaskFilters } from "../tasks/TaskFilters";
+import { TaskModal } from "../tasks/TaskModal";
+import {
+  filterTasksByStatus,
+  filterTasksByUser,
+  groupTasksByStatus,
+  searchTasks,
+} from "../tasks/taskUtils";
+import { useProjectTasks, useUpdateTask, useUsers } from "../tasks/useTasks";
+import { useProject } from "./useProjects";
 
 export function ProjectPage() {
-  const { id } = useParams<{ id: string }>()
-  const { data: project, isLoading: projectLoading, error: projectError } = useProject(id!)
-  const { data: tasks, isLoading: tasksLoading, error: tasksError } = useProjectTasks(id!)
-  const { data: users } = useUsers()
-  const updateTask = useUpdateTask()
+  const { id } = useParams<{ id: string }>();
+  const {
+    data: project,
+    isLoading: projectLoading,
+    error: projectError,
+  } = useProject(id!);
+  const {
+    data: tasks,
+    isLoading: tasksLoading,
+    error: tasksError,
+  } = useProjectTasks(id!);
+  const { data: users } = useUsers();
+  const updateTask = useUpdateTask();
 
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null)
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState<TaskStatus | 'all'>('all')
-  const [assigneeFilter, setAssigneeFilter] = useState<string | null>(null)
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<TaskStatus | "all">("all");
+  const [assigneeFilter, setAssigneeFilter] = useState<string | null>(null);
 
-  const isLoading = projectLoading || tasksLoading
-  const error = projectError || tasksError
+  const isLoading = projectLoading || tasksLoading;
+  const error = projectError || tasksError;
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
+      <div
+        role="status"
+        aria-label="loading board"
+        className="flex items-center justify-center py-12"
+      >
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
       </div>
-    )
+    );
   }
 
   if (error || !project) {
     return (
       <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-6 text-center">
         <AlertCircle className="mx-auto h-8 w-8 text-destructive" />
-        <h2 className="mt-2 text-lg font-semibold">Failed to load project</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{error?.message || 'Project not found'}</p>
+        <h1 className="mt-2 text-lg font-semibold">Failed to load project</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {error?.message || "Project not found"}
+        </p>
         <Link to="/dashboard">
           <Button variant="outline" className="mt-4">
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -48,24 +67,27 @@ export function ProjectPage() {
           </Button>
         </Link>
       </div>
-    )
+    );
   }
 
   // Apply filters
-  let filteredTasks = tasks || []
-  filteredTasks = searchTasks(filteredTasks, searchQuery)
-  filteredTasks = filterTasksByUser(filteredTasks, assigneeFilter)
-  filteredTasks = filterTasksByStatus(filteredTasks, statusFilter)
+  let filteredTasks = tasks || [];
+  filteredTasks = searchTasks(filteredTasks, searchQuery);
+  filteredTasks = filterTasksByUser(filteredTasks, assigneeFilter);
+  filteredTasks = filterTasksByStatus(filteredTasks, statusFilter);
 
-  const groupedTasks = groupTasksByStatus(filteredTasks)
+  const groupedTasks = groupTasksByStatus(filteredTasks);
 
-  const handleTaskStatusChange = async (taskId: string, newStatus: TaskStatus) => {
-    await updateTask.mutateAsync({ id: taskId, input: { status: newStatus } })
-  }
+  const handleTaskStatusChange = async (
+    taskId: string,
+    newStatus: TaskStatus,
+  ) => {
+    await updateTask.mutateAsync({ id: taskId, input: { status: newStatus } });
+  };
 
   const handleTaskClick = (task: Task) => {
-    setSelectedTask(task)
-  }
+    setSelectedTask(task);
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -127,5 +149,5 @@ export function ProjectPage() {
         />
       )}
     </div>
-  )
+  );
 }
