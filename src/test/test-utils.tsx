@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, RenderOptions, screen, within } from "@testing-library/react";
 import { ReactElement } from "react";
-import { BrowserRouter, MemoryRouter } from "react-router-dom";
+import { BrowserRouter, MemoryRouter, Route, Routes } from "react-router-dom";
 import {
   AuthContext,
   AuthContextType,
   AuthProvider,
 } from "../features/auth/AuthContext";
+import { ProjectPage } from "../features/projects/ProjectPage";
 
 function createTestQueryClient() {
   return new QueryClient({
@@ -82,8 +83,42 @@ function customRender(ui: ReactElement, options: CustomRenderOptions = {}) {
 export * from "@testing-library/react";
 export { createTestQueryClient, customRender as render };
 
+/* 
+  Render and query utilities
+*/
+
 export function getStatValue(label: RegExp) {
   const term = screen.getByText(label);
   const stat = term.closest("dl")!;
   return within(stat).getByText(/^\d+$/);
+}
+
+export function renderProjectPage() {
+  return customRender(
+    <Routes>
+      <Route path="/project/:id" element={<ProjectPage />} />
+    </Routes>,
+    {
+      initialEntries: ["/project/project-1"],
+    },
+  );
+}
+
+export function getBoards() {
+  const boards: Record<string, HTMLElement | null> = {
+    backlog: null,
+    progress: null,
+    done: null,
+  };
+
+  for (const name in boards) {
+    boards[name] = screen
+      .getByRole("heading", {
+        level: 3,
+        name: RegExp(name, "i"),
+      })
+      .closest("section");
+  }
+
+  return boards;
 }
