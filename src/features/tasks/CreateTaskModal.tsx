@@ -68,20 +68,22 @@ export function CreateTaskModal({
 
   return (
     <div
-      role="dialog"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-      data-testid="create-task-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="title"
     >
       <div
         className="max-h-[90vh] w-full max-w-lg overflow-auto rounded-lg bg-card shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
         <div className="flex items-center justify-between border-b p-4">
-          <h2 className="text-lg font-semibold">Create New Task</h2>
+          <h2 id="title" className="text-lg font-semibold">
+            Create New Task
+          </h2>
           <Button
-            variant="ghost"
             size="icon"
+            variant="ghost"
             onClick={onClose}
             aria-label="Close modal"
           >
@@ -89,9 +91,7 @@ export function CreateTaskModal({
           </Button>
         </div>
 
-        {/* Body */}
         <form onSubmit={handleSubmit} className="space-y-4 p-4">
-          {/* Title */}
           <div>
             <label
               htmlFor="new-task-title"
@@ -101,6 +101,7 @@ export function CreateTaskModal({
             </label>
             <Input
               id="new-task-title"
+              name="title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="What needs to be done?"
@@ -109,13 +110,16 @@ export function CreateTaskModal({
               aria-describedby="title-error"
             />
             {errors.title && (
-              <p id="title-error" className="mt-1 text-sm text-destructive">
+              <p
+                id="title-error"
+                className="mt-1 text-sm text-destructive"
+                role="alert"
+              >
                 {errors.title}
               </p>
             )}
           </div>
 
-          {/* Description */}
           <div>
             <label
               htmlFor="new-task-description"
@@ -125,21 +129,24 @@ export function CreateTaskModal({
             </label>
             <textarea
               id="new-task-description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              name="description"
               placeholder="Add more details..."
               rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              data-testid="new-task-description-input"
+              aria-describedby="description-error"
             />
             {errors.description && (
-              <p className="mt-1 text-sm text-destructive">
+              <p
+                id="description-error"
+                className="mt-1 text-sm text-destructive"
+              >
                 {errors.description}
               </p>
             )}
           </div>
 
-          {/* Status */}
           <div>
             <label
               htmlFor="new-task-status"
@@ -149,10 +156,10 @@ export function CreateTaskModal({
             </label>
             <select
               id="new-task-status"
+              name="status"
               value={status}
               onChange={(e) => setStatus(e.target.value as TaskStatus)}
               className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-              data-testid="new-task-status-select"
             >
               {TASK_STATUSES.map(({ value, label }) => (
                 <option key={value} value={value}>
@@ -162,7 +169,6 @@ export function CreateTaskModal({
             </select>
           </div>
 
-          {/* Assignee */}
           <div>
             <label
               htmlFor="new-task-assignee"
@@ -172,10 +178,10 @@ export function CreateTaskModal({
             </label>
             <select
               id="new-task-assignee"
+              name="assignee"
               value={assigneeId || ""}
               onChange={(e) => setAssigneeId(e.target.value || null)}
               className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-              data-testid="new-task-assignee-select"
             >
               <option value="">Unassigned</option>
               {users.map((user) => (
@@ -186,7 +192,6 @@ export function CreateTaskModal({
             </select>
           </div>
 
-          {/* Priority */}
           <div>
             <label
               htmlFor="new-task-priority"
@@ -196,12 +201,12 @@ export function CreateTaskModal({
             </label>
             <select
               id="new-task-priority"
+              name="priority"
               value={priority}
               onChange={(e) =>
                 setPriority(e.target.value as "low" | "medium" | "high")
               }
               className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-              data-testid="new-task-priority-select"
             >
               {TASK_PRIORITIES.map(({ value, label }) => (
                 <option key={value} value={value}>
@@ -211,7 +216,12 @@ export function CreateTaskModal({
             </select>
           </div>
 
-          {/* Footer */}
+          {createTask.error && (
+            <p role="alert" className="text-red-500">
+              {createTask.error.message}
+            </p>
+          )}
+
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
