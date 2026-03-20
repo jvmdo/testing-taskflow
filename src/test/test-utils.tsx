@@ -122,3 +122,11 @@ export function getBoards() {
 
   return boards;
 }
+
+export function getAllBoards() {
+  return {
+    backlog: screen.getByRole("region", { name: /^backlog$/i }),
+    "in-progress": screen.getByRole("region", { name: /^in progress$/i }),
+    done: screen.getByRole("region", { name: /^done$/i }),
+  };
+}
