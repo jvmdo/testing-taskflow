@@ -135,6 +135,7 @@ export function TaskModal({ task, users, onClose }: TaskModalProps) {
               <p
                 id="task-title-error"
                 className="mt-1 text-sm text-destructive"
+                role="alert"
               >
                 {errors.title}
               </p>
@@ -262,6 +263,8 @@ export function TaskModal({ task, users, onClose }: TaskModalProps) {
             </dd>
           </div>
         </dl>
+
+        {updateTask.isError && <p role="alert">{updateTask.error.message}</p>}
 
         <footer className="flex items-center justify-between border-t p-4">
           <Button

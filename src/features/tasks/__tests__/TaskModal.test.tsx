@@ -1,24 +1,10 @@
-/**
- * Integration Tests for TaskModal Component
- *
- * Students: Implement tests for the task editing modal.
- * Focus on form interactions, validation, and API updates.
- *
- * Key concepts:
- * - Testing modal open/close behavior
- * - Testing form state management
- * - Testing optimistic updates
- * - Testing delete confirmation
- *
- * Run tests: npm test
- */
-
 import userEvent from "@testing-library/user-event";
 import { formatDistanceToNow } from "date-fns";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "../../../test/test-utils";
 import { Task, User } from "../../../types";
 import { TaskModal } from "../TaskModal";
+import * as tasksApi from "../tasksApi";
 
 const mockTask: Task = {
   id: "task-1",
@@ -42,27 +28,12 @@ const mockUsers: User[] = [
   },
 ];
 
+const mockOnClose = vi.fn();
+
 describe("TaskModal", () => {
-  const mockOnClose = vi.fn();
-  const mockUpdate = vi.hoisted(() => vi.fn());
-  const mockDelete = vi.hoisted(() => vi.fn());
-
-  vi.mock("../useTasks", async () => {
-    const originalModule = await vi.importActual("../useTasks.ts");
-    return {
-      ...originalModule,
-      useUpdateTask: () => ({
-        mutateAsync: mockUpdate,
-      }),
-      useDeleteTask: () => ({
-        mutateAsync: mockDelete,
-      }),
-    };
-  });
-
   beforeEach(() => {
     vi.clearAllMocks();
-    mockUpdate.mockClear();
+    vi.restoreAllMocks();
 
     render(
       <TaskModal task={mockTask} onClose={mockOnClose} users={mockUsers} />,
@@ -98,7 +69,6 @@ describe("TaskModal", () => {
   });
 
   describe("closing", () => {
-    // TODO: Integration counterpart should assert it disappears
     it("should call onClose when X button is clicked", async () => {
       await userEvent.click(screen.getByRole("button", { name: /close/i }));
       expect(mockOnClose).toHaveBeenCalledOnce();
@@ -150,28 +120,6 @@ describe("TaskModal", () => {
       expect(screen.getByText(/at least 3 char/i)).toBeInTheDocument();
     });
 
-    // TODO:  The integration counter part should assert the card's new content
-    it("should call the mutation function on save", async () => {
-      const user = userEvent.setup();
-
-      await user.selectOptions(
-        screen.getByRole("combobox", { name: /status/i }),
-        "In Progress",
-      );
-      await user.click(screen.getByRole("button", { name: /save/i }));
-
-      expect(mockUpdate).toHaveBeenCalledExactlyOnceWith({
-        id: mockTask.id,
-        input: {
-          title: mockTask.title,
-          description: mockTask.description,
-          status: "in-progress",
-          assigneeId: mockTask.assigneeId,
-          priority: mockTask.priority,
-        },
-      });
-    });
-
     it("should change task status", async () => {
       const user = userEvent.setup();
       await user.selectOptions(
@@ -208,6 +156,79 @@ describe("TaskModal", () => {
         "low",
       );
     });
+
+    it("should call updateTask function on submit", async () => {
+      vi.spyOn(tasksApi, "updateTask").mockResolvedValue({ task: mockTask });
+      const user = userEvent.setup();
+
+      await user.selectOptions(
+        screen.getByRole("combobox", { name: /status/i }),
+        "In Progress",
+      );
+      await user.click(screen.getByRole("button", { name: /save/i }));
+
+      expect(tasksApi.updateTask).toHaveBeenCalledExactlyOnceWith(mockTask.id, {
+        title: mockTask.title,
+        description: mockTask.description,
+        status: "in-progress",
+        assigneeId: mockTask.assigneeId,
+        priority: mockTask.priority,
+      });
+    });
+
+    it("should call onClose when save is successful", async () => {
+      vi.spyOn(tasksApi, "updateTask").mockResolvedValue({ task: mockTask });
+      const user = userEvent.setup();
+
+      await user.selectOptions(
+        screen.getByRole("combobox", { name: /status/i }),
+        "In Progress",
+      );
+      await user.click(screen.getByRole("button", { name: /save/i }));
+
+      expect(mockOnClose).toHaveBeenCalledOnce();
+    });
+
+    it("should disable save button while submitting", async () => {
+      vi.spyOn(tasksApi, "updateTask").mockReturnValue(new Promise(() => {}));
+      const user = userEvent.setup();
+
+      await user.selectOptions(
+        screen.getByRole("combobox", { name: /status/i }),
+        "In Progress",
+      );
+      await user.click(screen.getByRole("button", { name: /save/i }));
+
+      expect(
+        await screen.findByRole("button", { name: /saving/i }),
+      ).toBeDisabled();
+    });
+
+    it("should not call onClose when save fails", async () => {
+      vi.spyOn(tasksApi, "updateTask").mockRejectedValue({ message: "Error" });
+      const user = userEvent.setup();
+
+      await user.selectOptions(
+        screen.getByRole("combobox", { name: /status/i }),
+        "In Progress",
+      );
+      await user.click(screen.getByRole("button", { name: /save/i }));
+
+      expect(mockOnClose).not.toHaveBeenCalledOnce();
+    });
+
+    it("should server error message when save fails", async () => {
+      vi.spyOn(tasksApi, "updateTask").mockRejectedValue({ message: "Error" });
+      const user = userEvent.setup();
+
+      await user.selectOptions(
+        screen.getByRole("combobox", { name: /status/i }),
+        "In Progress",
+      );
+      await user.click(screen.getByRole("button", { name: /save/i }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(/error/i);
+    });
   });
 
   describe("delete", () => {
@@ -227,23 +248,34 @@ describe("TaskModal", () => {
       ).toBeInTheDocument();
     });
 
-    // TODO: Integration counterpart should assert API called, modal close and card removed
-    it("should call deleteTask on deletion confirmation", async () => {
+    it("should call deleteTask function when delete is requested", async () => {
+      vi.spyOn(tasksApi, "deleteTask").mockResolvedValue({ success: true });
       const user = userEvent.setup();
 
       await user.click(screen.getByRole("button", { name: /delete/i }));
       await user.click(screen.getByRole("button", { name: /confirm/i }));
 
-      expect(mockDelete).toHaveBeenCalledOnce();
+      expect(tasksApi.deleteTask).toHaveBeenCalledExactlyOnceWith(mockTask.id);
     });
 
-    it("should close modal after successful delete", async () => {
+    it("should call onClose if delete is successful", async () => {
+      vi.spyOn(tasksApi, "deleteTask").mockResolvedValue({ success: true });
       const user = userEvent.setup();
 
       await user.click(screen.getByRole("button", { name: /delete/i }));
       await user.click(screen.getByRole("button", { name: /confirm/i }));
 
       expect(mockOnClose).toHaveBeenCalledOnce();
+    });
+
+    it("should not call onClose if delete fails", async () => {
+      vi.spyOn(tasksApi, "deleteTask").mockRejectedValue({ success: false });
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole("button", { name: /delete/i }));
+      await user.click(screen.getByRole("button", { name: /confirm/i }));
+
+      expect(mockOnClose).not.toHaveBeenCalledOnce();
     });
   });
 });
