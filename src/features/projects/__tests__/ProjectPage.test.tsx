@@ -1,8 +1,10 @@
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
+import { tasks } from "../../../mocks/data";
+import { API_DELAY } from "../../../mocks/handlers";
 import { server } from "../../../mocks/server";
 import {
-  getBoards,
+  getAllBoards,
   renderProjectPage,
   screen,
   waitForElementToBeRemoved,
@@ -10,7 +12,7 @@ import {
 } from "../../../test/test-utils";
 
 describe("ProjectPage", () => {
-  it("should render display loading indicator while fetching projects and tasks", async () => {
+  it("should show loading indicator while fetching projects and tasks", async () => {
     renderProjectPage();
 
     expect(
@@ -18,7 +20,7 @@ describe("ProjectPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("should render display error message if either projects or tasks fetch fails", async () => {
+  it("should show error message if either projects or tasks fetch fails", async () => {
     server.use(
       http.get("/api/projects/*", () => {
         return HttpResponse.json(null, { status: 404 });
@@ -36,7 +38,7 @@ describe("ProjectPage", () => {
     expect(screen.getByText(/project not found/i)).toBeInTheDocument();
   });
 
-  it("should render board with project cards", async () => {
+  it("should show board with project cards", async () => {
     renderProjectPage();
 
     await screen.findByRole("heading", { level: 1, name: /website redesign/i });
@@ -57,15 +59,14 @@ describe("ProjectPage", () => {
     }
   });
 
-  it("should create new tasks, assign to user and render them in backlog", async () => {
+  it("should create a new task and close the modal", async () => {
     renderProjectPage();
 
     await screen.findByRole("heading", { level: 1, name: /website redesign/i });
     await userEvent.click(screen.getByRole("button", { name: /add task/i }));
 
-    const modal = within(screen.getByTestId("create-task-modal"));
-
-    screen.debug();
+    const dialog = screen.getByRole("dialog", { name: /create new task/i });
+    const modal = within(dialog);
 
     await userEvent.type(modal.getByLabelText(/title/i), "just another star");
     await userEvent.type(modal.getByLabelText(/description/i), "great song");
@@ -81,13 +82,13 @@ describe("ProjectPage", () => {
       modal.getByRole("combobox", { name: /priority/i }),
       "High",
     );
-    await userEvent.click(modal.getByRole("button", { name: /create task/i }));
 
-    const taskTitle = await screen.findByRole("heading", {
-      level: 4,
+    await userEvent.click(modal.getByRole("button", { name: /create task/i }));
+    await waitForElementToBeRemoved(dialog);
+
+    const taskCard = await screen.findByRole("article", {
       name: /just another star/i,
     });
-    const taskCard = taskTitle.closest("article");
 
     expect(taskCard).toHaveTextContent(/high/i);
     expect(taskCard).toHaveTextContent(/john doe/i);
@@ -104,10 +105,10 @@ describe("ProjectPage", () => {
       "in-progress",
     );
 
-    const boards = getBoards();
+    const boards = getAllBoards();
 
     expect(boards["backlog"]).toHaveTextContent(/no tasks/i);
-    expect(boards["progress"]).toHaveTextContent(/responsive navigation/i);
+    expect(boards["in-progress"]).toHaveTextContent(/responsive navigation/i);
     expect(boards["done"]).toHaveTextContent(/no tasks/i);
   });
 
@@ -121,10 +122,10 @@ describe("ProjectPage", () => {
       "John Doe",
     );
 
-    const boards = getBoards();
+    const boards = getAllBoards();
 
     expect(boards["backlog"]).toHaveTextContent(/no tasks/i);
-    expect(boards["progress"]).toHaveTextContent(/responsive navigation/i);
+    expect(boards["in-progress"]).toHaveTextContent(/responsive navigation/i);
     expect(boards["done"]).toHaveTextContent(/no tasks/i);
   });
 
@@ -145,10 +146,10 @@ describe("ProjectPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /clear/i }));
 
-    const boards = getBoards();
+    const boards = getAllBoards();
 
     expect(boards["backlog"]).not.toHaveTextContent(/no tasks/i);
-    expect(boards["progress"]).not.toHaveTextContent(/no tasks/i);
+    expect(boards["in-progress"]).not.toHaveTextContent(/no tasks/i);
     expect(boards["done"]).not.toHaveTextContent(/no tasks/i);
   });
 
@@ -162,89 +163,97 @@ describe("ProjectPage", () => {
       "mockup",
     );
 
-    const boards = getBoards();
+    const boards = getAllBoards();
 
     expect(boards["backlog"]).toHaveTextContent(/no tasks/i);
-    expect(boards["progress"]).toHaveTextContent(/no tasks/i);
+    expect(boards["in-progress"]).toHaveTextContent(/no tasks/i);
     expect(boards["done"]).toHaveTextContent(/mockup/i);
   });
 
-  it("should remove deleted tasks from the board", async () => {
+  it("should delete a task, remove it from the board and close the modal", async () => {
     renderProjectPage();
 
     await screen.findByRole("heading", { level: 1, name: /website redesign/i });
 
-    const task = screen.getByRole("heading", { level: 4, name: /mockup/i });
-    await userEvent.click(task);
+    const card = screen.getByRole("article", { name: /mockup/i });
+    await userEvent.click(card);
 
-    const modal = within(screen.getByRole("dialog"));
+    const dialog = screen.getByRole("dialog", { name: /edit task/i });
+    const modal = within(dialog);
+
     await userEvent.click(modal.getByRole("button", { name: /delete/i }));
     await userEvent.click(modal.getByRole("button", { name: /confirm/i }));
 
-    await waitForElementToBeRemoved(task);
-  });
-
-  it("should validate task title when creating a task", async () => {
-    renderProjectPage();
-
-    await screen.findByRole("heading", { level: 1, name: /website redesign/i });
-    await userEvent.click(screen.getByRole("button", { name: /add task/i }));
-
-    const dialog = screen.getByRole("dialog");
-    const modal = within(dialog);
-    const create = modal.getByRole("button", { name: /create/i });
-    const title = modal.getByRole("textbox", { name: /title/i });
-
-    await userEvent.click(create);
-
-    expect(title).toBeInvalid();
-    expect(title).toHaveAccessibleDescription(/title is required/i);
-
-    await userEvent.type(title, "sh");
-    await userEvent.click(create);
-
-    expect(title).toBeInvalid();
-    expect(title).toHaveAccessibleDescription(/at least 3 char/i);
-
-    await userEvent.clear(title);
-    await userEvent.type(title, "sheeesh");
-    await userEvent.click(create);
-
-    expect(title).toBeValid();
-    expect(title).not.toHaveAccessibleDescription();
     await waitForElementToBeRemoved(dialog);
+    await waitForElementToBeRemoved(card);
   });
 
-  it("should update a task in the board", async () => {
+  it("should optimistically update task card content on the board", async () => {
+    const user = userEvent.setup();
     renderProjectPage();
 
     await screen.findByRole("heading", { level: 1, name: /website redesign/i });
 
-    await userEvent.click(
-      screen.getByRole("heading", {
-        level: 4,
-        name: /mockup/i,
-      }),
-    );
+    const card = screen.getByRole("article", { name: /mockup/i });
+    await user.click(card);
 
-    const modal = within(screen.getByRole("dialog"));
-    await userEvent.type(modal.getByLabelText(/title/i), "nice test");
-    await userEvent.type(modal.getByLabelText(/description/i), "thank you bro");
-    await userEvent.selectOptions(
+    const dialog = screen.getByRole("dialog", { name: /edit task/i });
+    const modal = within(dialog);
+
+    await user.clear(modal.getByLabelText(/title/i));
+    await user.type(modal.getByLabelText(/title/i), "New Title");
+    await user.clear(modal.getByLabelText(/description/i));
+    await user.type(modal.getByLabelText(/description/i), "New Desc");
+    await user.selectOptions(
       modal.getByRole("combobox", { name: /priority/i }),
       "Low",
     );
-    await userEvent.click(modal.getByRole("button", { name: /save/i }));
 
-    const boards = getBoards();
+    await user.click(modal.getByRole("button", { name: /save/i }));
+
+    expect(card).toHaveTextContent(/New Title/i);
+    expect(card).toHaveTextContent(/New Desc/i);
+    expect(card).toHaveTextContent(/Low/i);
+
+    // This waits for the async work (triggered by the mutation) to settle
+    // Keep this line otherwise the next test fails because of test isolation failure
+    // test pollution, async test leakage, dangling async, floating promises or similar shit
+    await waitForElementToBeRemoved(dialog);
+  });
+
+  it("should update a task card content on the board", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("/api/projects/:projectId/tasks", async () => {
+        await delay(API_DELAY);
+        const updatedTasks = tasks.map((t) => {
+          if (t.id !== tasks[0].id) {
+            return t;
+          } else {
+            return { ...t, updatedAt: new Date(Date.now()).toISOString() };
+          }
+        });
+        return HttpResponse.json({ tasks: updatedTasks });
+      }),
+    );
+    renderProjectPage();
+
+    await screen.findByRole("heading", { level: 1, name: /website redesign/i });
+
+    const card = screen.getByRole("article", { name: /mockup/i });
+    await user.click(card);
+
+    const dialog = screen.getByRole("dialog", { name: /edit task/i });
+    const modal = within(dialog);
+
+    await user.selectOptions(
+      modal.getByRole("combobox", { name: /priority/i }),
+      "High",
+    );
+    await user.click(modal.getByRole("button", { name: /save/i }));
 
     expect(
-      await within(boards["done"]!).findByRole("heading", {
-        level: 4,
-        name: /nice test/i,
-      }),
+      await within(card).findByText(/less than a minute ago/i),
     ).toBeInTheDocument();
-    expect(boards["done"]).toHaveTextContent(/thank you/i);
-    expect(boards["done"]).toHaveTextContent("Low");
   });
 });

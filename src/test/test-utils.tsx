@@ -14,6 +14,7 @@ function createTestQueryClient() {
     defaultOptions: {
       queries: {
         retry: false,
+        staleTime: 0,
         gcTime: 0,
       },
       mutations: {
@@ -102,25 +103,6 @@ export function renderProjectPage() {
       initialEntries: ["/project/project-1"],
     },
   );
-}
-
-export function getBoards() {
-  const boards: Record<string, HTMLElement | null> = {
-    backlog: null,
-    progress: null,
-    done: null,
-  };
-
-  for (const name in boards) {
-    boards[name] = screen
-      .getByRole("heading", {
-        level: 3,
-        name: RegExp(name, "i"),
-      })
-      .closest("section");
-  }
-
-  return boards;
 }
 
 export function getAllBoards() {

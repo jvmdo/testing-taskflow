@@ -18,7 +18,7 @@ import {
   users,
 } from "./data";
 
-const API_DELAY = 100;
+export const API_DELAY = 100;
 
 export const handlers = [
   // Auth handlers
